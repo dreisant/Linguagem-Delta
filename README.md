@@ -1,6 +1,6 @@
 # Linguagem Delta
 
-**Delta** (extensão `.dt`) é uma linguagem de programação imperativa, estruturada em blocos e de tipagem estática explícita, projetada para prototipagem de algoritmos numéricos, computação científica e cálculos matemáticos sem cerimônias sintáticas de orientação a objetos.
+**Delta** (extensão `.dt`) é uma linguagem de programação imperativa, estruturada em blocos e de tipagem estática explícita, criada para o estudo da matemática, principalmente por crianças e adolescentes. Por isso, aposta na simplicidade: poucas palavras reservadas, operadores próximos da notação matemática (como `^` para potência) e nenhuma cerimônia sintática de orientação a objetos, para que o foco fique nos cálculos e no raciocínio, e não na linguagem.
 
 ## Principais Características
 
@@ -66,7 +66,8 @@ if (resultado > 10.0) {
 | Caminho | Descrição |
 | :--- | :--- |
 | `lexer.l` | Analisador léxico em Flex (reconhecimento de tokens, comentários `#`, contagem de linhas e detecção de caracteres inválidos). |
-| `parser.y` | Analisador sintático LALR(1) em Bison com gramática livre de conflitos e mensagens de erro detalhadas. |
+| `parser.y` | Analisador sintático LALR(1) em Bison com gramática livre de conflitos, mensagens de erro detalhadas e ações semânticas que constroem a AST. |
+| `ast.h` / `ast.c` | Definição dos nós da Árvore Sintática Abstrata (AST), construtores, impressão em formato de árvore e liberação de memória. |
 | `Makefile` | Regras de compilação, testes e limpeza para ambientes Unix-like (`flex`, `bison`, `gcc`). |
 | `tests/` | Programas `.dt` válidos e casos inválidos (erros léxicos e sintáticos) para validação da linguagem. |
 
@@ -97,9 +98,24 @@ Também é possível ler código diretamente pela entrada padrão (`stdin`):
 ```powershell
 win_bison -d -v parser.y
 win_flex lexer.l
-gcc -Wall -Wextra -o delta.exe parser.tab.c lex.yy.c
+gcc -Wall -Wextra -o delta.exe parser.tab.c lex.yy.c ast.c
 .\delta.exe tests\teste_valido.dt
 ```
+
+## Árvore Sintática Abstrata (AST)
+
+Para programas sintaticamente corretos, o compilador constrói uma AST por meio de ações semânticas no Bison e a imprime na saída padrão. Parênteses apenas agrupam e não geram nós; a precedência e a associatividade ficam codificadas na forma da árvore. Exemplo para `resultado_pot = 2 ^ 3 ^ 2;`:
+
+```text
+|-- Atribuicao resultado_pot  (linha 12)
+|   `-- OpAritmetico '^'  (linha 12)
+|       |-- Int 2  (linha 12)
+|       `-- OpAritmetico '^'  (linha 12)
+|           |-- Int 3  (linha 12)
+|           `-- Int 2  (linha 12)
+```
+
+Tipos de nós: `Programa`, `Bloco`, `DeclaracaoVal`, `DeclaracaoVar`, `Atribuicao`, `If`, `While`, `Print`, `ExprIf`, `OpAritmetico`, `OpRelacional`, `Id`, `Int` e `Float`. Em caso de erro léxico ou sintático, a AST não é impressa e a memória já alocada é liberada (`%destructor`).
 
 ## Licença
 

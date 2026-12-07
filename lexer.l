@@ -5,9 +5,24 @@
 
 %{
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "parser.tab.h"
 
 int erros_lexicos = 0;
+
+/* Atualiza a localizacao (linha) de cada token para as acoes semanticas */
+#define YY_USER_ACTION \
+    yylloc.first_line = yylloc.last_line = yylineno;
+
+static char *copiar_lexema(const char *s) {
+    char *copia = strdup(s);
+    if (copia == NULL) {
+        fprintf(stderr, "Erro fatal: memoria insuficiente.\n");
+        exit(EXIT_FAILURE);
+    }
+    return copia;
+}
 %}
 
 DIGITO   [0-9]
@@ -28,9 +43,9 @@ ID_CHAR  [a-zA-Z0-9_]
 "while"                 { return WHILE; }
 "print"                 { return PRINT; }
 
-{DIGITO}+\.{DIGITO}+    { return NUM_FLOAT; }
-{DIGITO}+               { return NUM_INT; }
-{LETRA}{ID_CHAR}*       { return ID; }
+{DIGITO}+\.{DIGITO}+    { yylval.fval = strtod(yytext, NULL); return NUM_FLOAT; }
+{DIGITO}+               { yylval.ival = strtol(yytext, NULL, 10); return NUM_INT; }
+{LETRA}{ID_CHAR}*       { yylval.str = copiar_lexema(yytext); return ID; }
 
 "//"                    { return OP_DIV_INT; }
 "=="                    { return OP_IGUAL; }

@@ -14,8 +14,8 @@ parser.tab.c parser.tab.h: parser.y
 lex.yy.c: lexer.l parser.tab.h
 	$(FLEX) lexer.l
 
-$(TARGET): parser.tab.c lex.yy.c
-	$(CC) $(CFLAGS) -o $(TARGET) parser.tab.c lex.yy.c
+$(TARGET): parser.tab.c lex.yy.c ast.c ast.h
+	$(CC) $(CFLAGS) -o $(TARGET) parser.tab.c lex.yy.c ast.c
 
 test: $(TARGET)
 	@echo "=== Executando testes validos ==="
