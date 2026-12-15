@@ -1,0 +1,46 @@
+# Arquivo: exemplo_matematica.dt
+# Pequenos exercicios de matematica escritos em Delta
+
+# Tabuada do 7 (de 1 a 5)
+val numero: int = 7;
+var i: int = 1;
+while (i <= 5) {
+    print(numero * i);
+    i = i + 1;
+}
+
+# Fatorial de 5 (5! = 120)
+var fatorial: int = 1;
+var n: int = 5;
+while (n > 1) {
+    fatorial = fatorial * n;
+    n = n - 1;
+}
+print(fatorial);
+
+# Soma de 1 a 100 (Gauss: 100 * 101 / 2 = 5050)
+var soma: int = 0;
+var k: int = 1;
+while (k <= 100) {
+    soma = soma + k;
+    k = k + 1;
+}
+print(soma);
+
+# Media de tres notas (divisao real)
+val nota1: float = 7.5;
+val nota2: float = 8.0;
+val nota3: int = 9;
+var media: float = (nota1 + nota2 + nota3) / 3;
+print(media);
+
+# Area do circulo de raio 2 (pi * r ^ 2)
+val pi: float = 3.14159;
+val raio: int = 2;
+print(pi * raio ^ 2);
+
+# Par ou impar: resto da divisao usando //
+val x: int = 17;
+var resto: int = x - (x // 2) * 2;
+var paridade: int = if (resto == 0) 0 else 1;
+print(paridade);

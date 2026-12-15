@@ -1,0 +1,7 @@
+# Arquivo: erro_execucao_sem_valor.dt
+var limite: int = 3;
+var resposta: int;
+if (limite > 5) {
+    resposta = 1;
+}
+print(resposta); # ERRO DE EXECUCAO: 'resposta' nunca recebeu valor (o if nao foi executado)

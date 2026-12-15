@@ -18,6 +18,11 @@ typedef struct Simbolo {
     Mutabilidade mutabilidade;  /* CONSTANTE (val) ou MUTAVEL (var)          */
     int inicializado;           /* ja recebeu valor (na ordem do programa)?  */
     int linha;                  /* linha da declaracao                       */
+
+    /* Memoria do programa durante a execucao (interpretador) */
+    int tem_valor;              /* ja recebeu valor em tempo de execucao?    */
+    int valor_int;              /* valor atual, se tipo == TIPO_INT          */
+    double valor_float;         /* valor atual, se tipo == TIPO_FLOAT        */
 } Simbolo;
 
 /*
@@ -40,6 +45,7 @@ Simbolo *ts_buscar(const TabelaSimbolos *tabela, const char *nome);
 Simbolo *ts_inserir(TabelaSimbolos *tabela, const char *nome, TipoDado tipo,
                     Mutabilidade mutabilidade, int inicializado, int linha);
 
-void ts_imprimir(FILE *saida, const TabelaSimbolos *tabela);
+/* Imprime a tabela; com mostrar_valores != 0, inclui o valor atual de cada simbolo */
+void ts_imprimir(FILE *saida, const TabelaSimbolos *tabela, int mostrar_valores);
 
 #endif /* TABELA_SIMBOLOS_H */

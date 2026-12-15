@@ -70,9 +70,11 @@ if (resultado > 10.0) {
 | `ast.h` / `ast.c` | Definição dos nós da Árvore Sintática Abstrata (AST), construtores, impressão em formato de árvore e liberação de memória. |
 | `tabela_simbolos.h` / `tabela_simbolos.c` | Tabela de símbolos linear de escopo global (nome, tipo, mutabilidade, inicializado e linha da declaração). |
 | `semantico.h` / `semantico.c` | Análise semântica: preenche a tabela de símbolos, verifica as regras de tipos e anota a AST. |
-| `main.c` | Ponto de entrada: executa as fases do compilador em sequência. |
+| `interpretador.h` / `interpretador.c` | Interpretador: executa o programa percorrendo a AST e guarda os valores das variáveis na tabela de símbolos. |
+| `main.c` | Ponto de entrada: lê as opções da linha de comando e executa as fases em sequência. |
 | `Makefile` | Regras de compilação, testes e limpeza para ambientes Unix-like (`flex`, `bison`, `gcc`). |
-| `tests/` | Programas `.dt` válidos e casos inválidos (erros léxicos, sintáticos e semânticos) para validação da linguagem. |
+| `tests/` | Programas `.dt` válidos e casos inválidos (erros léxicos, sintáticos, semânticos e de execução). |
+| `tests/saidas/` | Saída esperada de cada programa válido, comparada pelo `make test`. |
 
 ## Compilação e Uso
 
@@ -83,7 +85,7 @@ make
 ./delta tests/teste_valido.dt
 ```
 
-Para executar a suíte de testes ou limpar os arquivos gerados:
+O comando acima compila e executa o programa, mostrando a saída dos `print`. Para executar a suíte de testes ou limpar os arquivos gerados:
 
 ```bash
 make test
@@ -101,13 +103,34 @@ Também é possível ler código diretamente pela entrada padrão (`stdin`):
 ```powershell
 win_bison -d -v parser.y
 win_flex lexer.l
-gcc -Wall -Wextra -o delta.exe main.c parser.tab.c lex.yy.c ast.c tabela_simbolos.c semantico.c
+gcc -Wall -Wextra -o delta.exe main.c parser.tab.c lex.yy.c ast.c tabela_simbolos.c semantico.c interpretador.c -lm
 .\delta.exe tests\teste_valido.dt
 ```
 
+### Opções
+
+```text
+delta [opcoes] [arquivo.dt]
+
+  --ast          mostra a arvore sintatica abstrata (AST) anotada com tipos
+  --tabela       mostra a tabela de simbolos ao final da execucao
+  --nao-executar faz apenas as analises (lexica, sintatica e semantica)
+  -h, --ajuda    mostra a ajuda
+```
+
+Por exemplo, `./delta --ast --tabela tests/teste_valido.dt` mostra a árvore, executa o programa e, no fim, mostra a tabela de símbolos com o valor final de cada variável.
+
+### Códigos de saída
+
+| Código | Significado |
+| :---: | :--- |
+| `0` | Programa compilado e executado com sucesso. |
+| `1` | Erro léxico, sintático ou semântico (o programa não é executado). |
+| `2` | Erro durante a execução. |
+
 ## Árvore Sintática Abstrata (AST)
 
-Durante a análise sintática, as ações semânticas do Bison constroem a AST. Se o programa também passar pela análise semântica, a árvore é impressa na saída padrão, já com o tipo de cada expressão, seguida da tabela de símbolos. Parênteses apenas agrupam e não geram nós; a precedência e a associatividade ficam codificadas na forma da árvore. Exemplo para `resultado_pot = 2 ^ 3 ^ 2;`:
+Durante a análise sintática, as ações semânticas do Bison constroem a AST. Com a opção `--ast`, a árvore é impressa já com o tipo de cada expressão (preenchido pela análise semântica). Parênteses apenas agrupam e não geram nós; a precedência e a associatividade ficam codificadas na forma da árvore. Exemplo para `resultado_pot = 2 ^ 3 ^ 2;`:
 
 ```text
 |-- Atribuicao resultado_pot  (linha 12)
@@ -144,7 +167,38 @@ Regras de tipos das expressões:
 
 Usar uma variável que ainda não recebeu valor gera um **aviso** (não impede a compilação), por exemplo: `Aviso na linha 2: 'a' pode estar sendo usada antes de receber um valor`.
 
-Todos os erros semânticos do programa são listados de uma vez, sem erros em cascata (uma expressão com erro não gera novos erros nas expressões que a contêm). Se houver erro, o programa termina com código de saída `1`.
+Todos os erros semânticos do programa são listados de uma vez, sem erros em cascata (uma expressão com erro não gera novos erros nas expressões que a contêm). Se houver erro, o programa não é executado e termina com código de saída `1`.
+
+## Execução (Interpretador)
+
+Se o programa passar por todas as análises, o interpretador o executa percorrendo a AST recursivamente em pós-ordem: primeiro calcula os filhos de cada expressão e depois aplica o operador. Os valores das variáveis ficam guardados na própria tabela de símbolos, já que o escopo é global e único. O comando `print(<expressao>);` mostra o valor na saída padrão, seguido de quebra de linha. Valores `float` sempre aparecem com parte decimal (`2.0`, `3.5`).
+
+Saída de `tests/teste_valido.dt`:
+
+```text
+3
+3.5
+15.5
+3
+2
+1
+```
+
+Como os tipos já foram verificados antes, durante a execução só aparecem erros que dependem dos valores. Nesses casos o programa para e mostra a linha do erro:
+
+| Situação | Exemplo | Mensagem |
+| :--- | :--- | :--- |
+| Divisão por zero (`/` ou `//`) | `print(balas // pessoas);` com `pessoas = 0` | `divisao inteira por zero` |
+| Variável usada sem ter recebido valor | `print(resposta);` quando o `if` que a preenchia não foi executado | `'resposta' foi usada antes de receber um valor` |
+| Resultado `int` fora dos 32 bits | `2147483647 + 1` | `o resultado 2147483648 nao cabe no tipo int ...` |
+| Potência de inteiros com expoente negativo | `2 ^ e` com `e = 0 - 2` | `... use uma base float (ex.: 2.0 em vez de 2)` |
+| Resultado `float` que não é um número real | `(0.0 - 8.0) ^ 0.5` | `a operacao nao tem resultado entre os numeros reais` |
+
+Outros detalhes de execução:
+
+- `//` trunca o resultado em direção ao zero (`7 // 2 = 3`).
+- No `if` usado como expressão, só o ramo escolhido é calculado.
+- O arquivo `tests/exemplo_matematica.dt` traz exercícios como tabuada, fatorial, soma de 1 a 100, média de notas e área do círculo.
 
 ## Licença
 

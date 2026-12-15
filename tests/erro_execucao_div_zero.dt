@@ -1,0 +1,4 @@
+# Arquivo: erro_execucao_div_zero.dt
+var pessoas: int = 0;
+var balas: int = 12;
+print(balas // pessoas); # ERRO DE EXECUCAO: divisao inteira por zero
