@@ -4,6 +4,9 @@ FLEX = flex
 BISON = bison
 TARGET = delta
 
+SRCS = main.c parser.tab.c lex.yy.c ast.c tabela_simbolos.c semantico.c
+HDRS = ast.h tabela_simbolos.h semantico.h
+
 .PHONY: all test clean
 
 all: $(TARGET)
@@ -14,8 +17,8 @@ parser.tab.c parser.tab.h: parser.y
 lex.yy.c: lexer.l parser.tab.h
 	$(FLEX) lexer.l
 
-$(TARGET): parser.tab.c lex.yy.c ast.c ast.h
-	$(CC) $(CFLAGS) -o $(TARGET) parser.tab.c lex.yy.c ast.c
+$(TARGET): $(SRCS) $(HDRS)
+	$(CC) $(CFLAGS) -o $(TARGET) $(SRCS)
 
 test: $(TARGET)
 	@echo "=== Executando testes validos ==="
@@ -25,6 +28,10 @@ test: $(TARGET)
 	! ./$(TARGET) tests/erro_lexico.dt
 	! ./$(TARGET) tests/erro_sintatico_op.dt
 	! ./$(TARGET) tests/erro_sintatico_paren.dt
+	! ./$(TARGET) tests/erro_semantico_val.dt
+	! ./$(TARGET) tests/erro_semantico_nao_declarado.dt
+	! ./$(TARGET) tests/erro_semantico_tipos.dt
+	! ./$(TARGET) tests/erro_semantico_redeclaracao.dt
 	@echo "=== Todos os testes passaram ==="
 
 clean:

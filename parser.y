@@ -11,8 +11,6 @@
 extern int yylex(void);
 extern int yylineno;
 extern char *yytext;
-extern FILE *yyin;
-extern int erros_lexicos;
 
 int erros_sintaticos = 0;
 
@@ -28,7 +26,7 @@ void yyerror(const char *s);
 %union {
     No *no;
     char *str;
-    long ival;
+    long long ival;
     double fval;
     TipoDado tipo;
     Operador op;
@@ -222,36 +220,4 @@ void yyerror(const char *s) {
             yylineno, token_atual, s);
 }
 
-int main(int argc, char **argv) {
-    int abriu_arquivo = 0;
-
-    if (argc > 1) {
-        yyin = fopen(argv[1], "r");
-        if (yyin == NULL) {
-            perror(argv[1]);
-            return 1;
-        }
-        abriu_arquivo = 1;
-    } else {
-        yyin = stdin;
-    }
-
-    int resultado = yyparse();
-
-    if (abriu_arquivo && yyin != NULL) {
-        fclose(yyin);
-    }
-
-    if (resultado == 0 && erros_lexicos == 0 && erros_sintaticos == 0) {
-        printf("Analise lexica e sintatica concluida com sucesso.\n\n");
-        printf("=== Arvore Sintatica Abstrata (AST) ===\n");
-        ast_imprimir(stdout, raiz_ast);
-        ast_liberar(raiz_ast);
-        return 0;
-    }
-
-    ast_liberar(raiz_ast);
-    fprintf(stderr, "Analise encerrada com falhas (%d erro(s) lexico(s), %d erro(s) sintatico(s)).\n",
-            erros_lexicos, erros_sintaticos);
-    return 1;
-}
+/* A funcao main fica em main.c */

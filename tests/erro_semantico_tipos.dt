@@ -1,0 +1,8 @@
+# Arquivo: erro_semantico_tipos.dt
+var inteiro: int = 10;
+var real: float = 2.5;
+
+inteiro = real;          # ERRO SEMANTICO: int nao pode receber float (perda de precisao)
+inteiro = 7 / 2;         # ERRO SEMANTICO: '/' sempre produz float
+inteiro = inteiro // real; # ERRO SEMANTICO: '//' exige operandos int
+real = inteiro;          # OK: float recebe int (promocao)

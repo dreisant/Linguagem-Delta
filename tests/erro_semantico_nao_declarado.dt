@@ -1,0 +1,3 @@
+# Arquivo: erro_semantico_nao_declarado.dt
+var total: float = 50.0;
+total = total + bonus; # ERRO SEMANTICO: identificador 'bonus' nao declarado

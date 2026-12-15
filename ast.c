@@ -96,7 +96,7 @@ No *ast_id(char *nome, int linha) {
     return no;
 }
 
-No *ast_num_int(long valor, int linha) {
+No *ast_num_int(long long valor, int linha) {
     No *no = novo_no(NO_NUM_INT, linha);
     no->valor_int = valor;
     return no;
@@ -124,11 +124,18 @@ No *ast_lista_append(No *lista, No *novo) {
 /* Impressao                                                            */
 /* ------------------------------------------------------------------ */
 
-static const char *nome_tipo_dado(TipoDado t) {
-    return t == TIPO_INT ? "int" : "float";
+const char *ast_nome_tipo(TipoDado t) {
+    switch (t) {
+        case TIPO_INT:        return "int";
+        case TIPO_FLOAT:      return "float";
+        case TIPO_LOGICO:     return "logico";
+        case TIPO_ERRO:       return "erro";
+        case TIPO_INDEFINIDO: return "indefinido";
+    }
+    return "?";
 }
 
-static const char *simbolo_operador(Operador op) {
+const char *ast_simbolo_operador(Operador op) {
     switch (op) {
         case OPER_SOMA:        return "+";
         case OPER_SUB:         return "-";
@@ -146,14 +153,18 @@ static const char *simbolo_operador(Operador op) {
     return "?";
 }
 
-/* Imprime um double sempre com parte fracionaria visivel (ex.: 2 -> 2.0) */
-static void imprimir_float(FILE *saida, double v) {
-    char buf[64];
-    snprintf(buf, sizeof(buf), "%.15g", v);
+void ast_formatar_float(char *buf, size_t tam, double v) {
+    snprintf(buf, tam, "%.15g", v);
     if (strchr(buf, '.') == NULL && strchr(buf, 'e') == NULL &&
-        strchr(buf, 'n') == NULL && strchr(buf, 'i') == NULL) {
+        strchr(buf, 'n') == NULL && strchr(buf, 'i') == NULL &&
+        strlen(buf) + 3 <= tam) {
         strcat(buf, ".0");
     }
+}
+
+static void imprimir_float(FILE *saida, double v) {
+    char buf[64];
+    ast_formatar_float(buf, sizeof(buf), v);
     fputs(buf, saida);
 }
 
@@ -167,10 +178,10 @@ static void imprimir_rotulo(FILE *saida, const No *no) {
             fprintf(saida, "Bloco");
             break;
         case NO_DECL_VAL:
-            fprintf(saida, "DeclaracaoVal %s : %s", no->nome, nome_tipo_dado(no->tipo_dado));
+            fprintf(saida, "DeclaracaoVal %s : %s", no->nome, ast_nome_tipo(no->tipo_dado));
             break;
         case NO_DECL_VAR:
-            fprintf(saida, "DeclaracaoVar %s : %s", no->nome, nome_tipo_dado(no->tipo_dado));
+            fprintf(saida, "DeclaracaoVar %s : %s", no->nome, ast_nome_tipo(no->tipo_dado));
             break;
         case NO_ATRIBUICAO:
             fprintf(saida, "Atribuicao %s", no->nome);
@@ -188,21 +199,25 @@ static void imprimir_rotulo(FILE *saida, const No *no) {
             fprintf(saida, "ExprIf");
             break;
         case NO_OP_ARIT:
-            fprintf(saida, "OpAritmetico '%s'", simbolo_operador(no->op));
+            fprintf(saida, "OpAritmetico '%s'", ast_simbolo_operador(no->op));
             break;
         case NO_OP_REL:
-            fprintf(saida, "OpRelacional '%s'", simbolo_operador(no->op));
+            fprintf(saida, "OpRelacional '%s'", ast_simbolo_operador(no->op));
             break;
         case NO_ID:
             fprintf(saida, "Id %s", no->nome);
             break;
         case NO_NUM_INT:
-            fprintf(saida, "Int %ld", no->valor_int);
+            fprintf(saida, "Int %lld", no->valor_int);
             break;
         case NO_NUM_FLOAT:
             fprintf(saida, "Float ");
             imprimir_float(saida, no->valor_float);
             break;
+    }
+    /* Tipo anotado pela analise semantica (apenas em expressoes) */
+    if (no->tipo_expr != TIPO_INDEFINIDO) {
+        fprintf(saida, " -> %s", ast_nome_tipo(no->tipo_expr));
     }
     fprintf(saida, "  (linha %d)\n", no->linha);
 }

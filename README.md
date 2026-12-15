@@ -68,8 +68,11 @@ if (resultado > 10.0) {
 | `lexer.l` | Analisador léxico em Flex (reconhecimento de tokens, comentários `#`, contagem de linhas e detecção de caracteres inválidos). |
 | `parser.y` | Analisador sintático LALR(1) em Bison com gramática livre de conflitos, mensagens de erro detalhadas e ações semânticas que constroem a AST. |
 | `ast.h` / `ast.c` | Definição dos nós da Árvore Sintática Abstrata (AST), construtores, impressão em formato de árvore e liberação de memória. |
+| `tabela_simbolos.h` / `tabela_simbolos.c` | Tabela de símbolos linear de escopo global (nome, tipo, mutabilidade, inicializado e linha da declaração). |
+| `semantico.h` / `semantico.c` | Análise semântica: preenche a tabela de símbolos, verifica as regras de tipos e anota a AST. |
+| `main.c` | Ponto de entrada: executa as fases do compilador em sequência. |
 | `Makefile` | Regras de compilação, testes e limpeza para ambientes Unix-like (`flex`, `bison`, `gcc`). |
-| `tests/` | Programas `.dt` válidos e casos inválidos (erros léxicos e sintáticos) para validação da linguagem. |
+| `tests/` | Programas `.dt` válidos e casos inválidos (erros léxicos, sintáticos e semânticos) para validação da linguagem. |
 
 ## Compilação e Uso
 
@@ -98,24 +101,50 @@ Também é possível ler código diretamente pela entrada padrão (`stdin`):
 ```powershell
 win_bison -d -v parser.y
 win_flex lexer.l
-gcc -Wall -Wextra -o delta.exe parser.tab.c lex.yy.c ast.c
+gcc -Wall -Wextra -o delta.exe main.c parser.tab.c lex.yy.c ast.c tabela_simbolos.c semantico.c
 .\delta.exe tests\teste_valido.dt
 ```
 
 ## Árvore Sintática Abstrata (AST)
 
-Para programas sintaticamente corretos, o compilador constrói uma AST por meio de ações semânticas no Bison e a imprime na saída padrão. Parênteses apenas agrupam e não geram nós; a precedência e a associatividade ficam codificadas na forma da árvore. Exemplo para `resultado_pot = 2 ^ 3 ^ 2;`:
+Durante a análise sintática, as ações semânticas do Bison constroem a AST. Se o programa também passar pela análise semântica, a árvore é impressa na saída padrão, já com o tipo de cada expressão, seguida da tabela de símbolos. Parênteses apenas agrupam e não geram nós; a precedência e a associatividade ficam codificadas na forma da árvore. Exemplo para `resultado_pot = 2 ^ 3 ^ 2;`:
 
 ```text
 |-- Atribuicao resultado_pot  (linha 12)
-|   `-- OpAritmetico '^'  (linha 12)
-|       |-- Int 2  (linha 12)
-|       `-- OpAritmetico '^'  (linha 12)
-|           |-- Int 3  (linha 12)
-|           `-- Int 2  (linha 12)
+|   `-- OpAritmetico '^' -> int  (linha 12)
+|       |-- Int 2 -> int  (linha 12)
+|       `-- OpAritmetico '^' -> int  (linha 12)
+|           |-- Int 3 -> int  (linha 12)
+|           `-- Int 2 -> int  (linha 12)
 ```
 
 Tipos de nós: `Programa`, `Bloco`, `DeclaracaoVal`, `DeclaracaoVar`, `Atribuicao`, `If`, `While`, `Print`, `ExprIf`, `OpAritmetico`, `OpRelacional`, `Id`, `Int` e `Float`. Em caso de erro léxico ou sintático, a AST não é impressa e a memória já alocada é liberada (`%destructor`).
+
+## Análise Semântica
+
+Depois da análise sintática, um percurso pela AST preenche a **tabela de símbolos** e verifica as regras da linguagem. Cada expressão da AST recebe o seu tipo (`-> int`, `-> float` ou `-> logico`), que é mostrado na impressão da árvore.
+
+A tabela de símbolos tem escopo global único e guarda, para cada identificador: `nome`, `tipo` (`int` ou `float`), `mutabilidade` (`CONSTANTE` para `val`, `MUTAVEL` para `var`), `inicializado` e a linha da declaração.
+
+| Regra | Exemplo com erro | Mensagem |
+| :--- | :--- | :--- |
+| Identificador deve ser declarado antes do uso | `total = total + bonus;` | `identificador 'bonus' nao declarado` |
+| Um nome não pode ser declarado duas vezes | `var x: int; var x: float;` | `identificador 'x' ja foi declarado na linha N` |
+| Constantes (`val`) não podem receber outro valor | `taxaFixa = 0.20;` | `'taxaFixa' e uma constante (val, ...) e nao pode receber outro valor` |
+| `int` não recebe `float` (perda de precisão) | `inteiro = 7 / 2;` | `perda de precisao: 'inteiro' e do tipo int ...` |
+| `//` só aceita operandos `int` | `inteiro // 2.5` | `o operador '//' exige operandos do tipo int ...` |
+| Literais inteiros cabem em 32 bits | `99999999999` | `o numero inteiro ... e grande demais para o tipo int` |
+
+Regras de tipos das expressões:
+
+- `/` sempre produz `float`; `//` produz `int`.
+- Em `+`, `-`, `*` e `^`, se um operando for `float`, o resultado é `float` (o `int` é promovido); caso contrário, é `int`.
+- No `if` usado como expressão, o resultado é `float` se algum dos ramos for `float`.
+- Uma variável `float` pode receber um valor `int`.
+
+Usar uma variável que ainda não recebeu valor gera um **aviso** (não impede a compilação), por exemplo: `Aviso na linha 2: 'a' pode estar sendo usada antes de receber um valor`.
+
+Todos os erros semânticos do programa são listados de uma vez, sem erros em cascata (uma expressão com erro não gera novos erros nas expressões que a contêm). Se houver erro, o programa termina com código de saída `1`.
 
 ## Licença
 

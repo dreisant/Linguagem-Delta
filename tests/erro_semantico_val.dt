@@ -1,0 +1,3 @@
+# Arquivo: erro_semantico_val.dt
+val taxaFixa: float = 0.15;
+taxaFixa = 0.20; # ERRO SEMANTICO: tentativa de reatribuicao a constante imutavel (val)

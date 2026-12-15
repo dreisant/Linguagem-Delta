@@ -44,7 +44,7 @@ ID_CHAR  [a-zA-Z0-9_]
 "print"                 { return PRINT; }
 
 {DIGITO}+\.{DIGITO}+    { yylval.fval = strtod(yytext, NULL); return NUM_FLOAT; }
-{DIGITO}+               { yylval.ival = strtol(yytext, NULL, 10); return NUM_INT; }
+{DIGITO}+               { yylval.ival = strtoll(yytext, NULL, 10); return NUM_INT; }
 {LETRA}{ID_CHAR}*       { yylval.str = copiar_lexema(yytext); return ID; }
 
 "//"                    { return OP_DIV_INT; }

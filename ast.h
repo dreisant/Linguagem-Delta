@@ -1,6 +1,7 @@
 #ifndef AST_H
 #define AST_H
 
+#include <stddef.h>
 #include <stdio.h>
 
 /* Tipos de nos da Arvore Sintatica Abstrata (AST) da linguagem Delta */
@@ -24,10 +25,17 @@ typedef enum {
     NO_NUM_FLOAT        /* literal de ponto flutuante      */
 } TipoNo;
 
-/* Tipos de dados declarados */
+/*
+ * Tipos de dados.
+ * Apenas TIPO_INT e TIPO_FLOAT podem ser declarados; os demais sao usados
+ * pela analise semantica para anotar as expressoes da AST.
+ */
 typedef enum {
+    TIPO_INDEFINIDO,    /* expressao ainda nao analisada           */
     TIPO_INT,
-    TIPO_FLOAT
+    TIPO_FLOAT,
+    TIPO_LOGICO,        /* resultado de expressao relacional        */
+    TIPO_ERRO           /* expressao com erro semantico (evita erros em cascata) */
 } TipoDado;
 
 /* Operadores aritmeticos e relacionais */
@@ -48,6 +56,8 @@ typedef enum {
 
 #define AST_MAX_FILHOS 3
 
+struct Simbolo;  /* definido em tabela_simbolos.h */
+
 /*
  * No generico da AST.
  *
@@ -63,6 +73,10 @@ typedef enum {
  *   NO_ID                  : nome
  *   NO_NUM_INT             : valor_int
  *   NO_NUM_FLOAT           : valor_float
+ *
+ * Campos preenchidos pela analise semantica:
+ *   tipo_expr : tipo resultante de cada expressao
+ *   simbolo   : entrada da tabela de simbolos (declaracoes, atribuicoes e NO_ID)
  */
 typedef struct No {
     TipoNo tipo;
@@ -71,8 +85,11 @@ typedef struct No {
     char *nome;
     TipoDado tipo_dado;
     Operador op;
-    long valor_int;
+    long long valor_int;
     double valor_float;
+
+    TipoDado tipo_expr;
+    struct Simbolo *simbolo;
 
     struct No *filhos[AST_MAX_FILHOS];
     struct No *prox;    /* proxima sentenca em uma lista */
@@ -90,11 +107,17 @@ No *ast_expr_if(No *cond, No *entao, No *senao, int linha);
 No *ast_op_arit(Operador op, No *esq, No *dir, int linha);
 No *ast_op_rel(Operador op, No *esq, No *dir, int linha);
 No *ast_id(char *nome, int linha);
-No *ast_num_int(long valor, int linha);
+No *ast_num_int(long long valor, int linha);
 No *ast_num_float(double valor, int linha);
 
 /* Acrescenta 'novo' ao final da lista encadeada iniciada em 'lista'; retorna o inicio */
 No *ast_lista_append(No *lista, No *novo);
+
+/* Utilitarios */
+const char *ast_nome_tipo(TipoDado t);
+const char *ast_simbolo_operador(Operador op);
+/* Escreve um float sempre com parte fracionaria visivel (ex.: 2 -> "2.0") */
+void ast_formatar_float(char *buf, size_t tam, double v);
 
 /* Impressao em formato de arvore e liberacao de memoria */
 void ast_imprimir(FILE *saida, const No *raiz);
